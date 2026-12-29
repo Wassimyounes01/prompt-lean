@@ -1,0 +1,4 @@
+[
+  {"id": "units", "before": {"tokens": 140, "passed": true}, "after": {"tokens": 90, "passed": true}},
+  {"id": "refund", "before": {"tokens": 180, "passed": false}, "after": {"tokens": 112, "passed": true}}
+]

@@ -1,0 +1,36 @@
+{
+  "budget": 175,
+  "blocks": [
+    {
+      "id": "policy",
+      "text": "Do not infer missing quantities. Preserve the original currency."
+    },
+    {
+      "id": "return",
+      "text": "Return the total including fees and list any missing fields."
+    },
+    {
+      "id": "format",
+      "text": "Use complete sentences and add an optional introductory note."
+    },
+    {
+      "id": "units",
+      "text": "Values are in cents."
+    },
+    {
+      "id": "rows",
+      "text": "Price 400. Fee 15.",
+      "needs": [
+        "units"
+      ]
+    }
+  ],
+  "required": [
+    "policy",
+    "return",
+    "rows"
+  ],
+  "optional": [
+    "format"
+  ]
+}

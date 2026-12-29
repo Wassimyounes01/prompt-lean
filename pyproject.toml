@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prompt-lean"
+version = "0.1.0"
+description = "Compose task-specific prompts under a budget and check paired results for regressions."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+prompt-lean = "prompt_lean.__main__:main"
+
+[tool.setuptools]
+packages = ["prompt_lean"]
