@@ -1,28 +1,61 @@
 # Prompt Lean
 
-Build a prompt from reusable sections and keep a record of every omission. A second command checks measured input tokens against the same scored tasks before and after a prompt change.
+**Fit a prompt to a budget without cutting required instructions.** Choose whole sections, see why each omission happened, then check measured token savings against the same scored tasks.
 
-## Try a small order
+[Quick start](#quick-start) · [Build a prompt](#build-a-prompt) · [Custom counters](#custom-counters) · [Compare runs](#compare-runs)
 
-Python 3.10 or later is enough. Run from the checkout or install with `python -m pip install .` for the `prompt-lean` command.
+## Quick start
+
+Use **Python 3.10+** from the checkout. The package runs offline with the standard library.
 
 ```sh
-python -m prompt_lean demo
 python -m prompt_lean build examples/prompt.json
-python -m prompt_lean build examples/prompt.json --text
-python -m prompt_lean compare examples/scores.json
 ```
 
-The [order example](examples/prompt.json) has a 175-byte budget. Its five sections would take 231 bytes. The selected prompt takes 168 bytes. It keeps the currency rule and the units that the price rows depend on. The optional style note does not fit.
+The [sample order](examples/prompt.json) has a **175-byte budget**. The request needs the price rows and the line explaining that values are in cents. The introductory note is optional.
 
-## Define the contract
+| Full prompt | Selected prompt | Omitted | Preserved |
+| --- | --- | --- | --- |
+| 231 bytes | **168 bytes** | Style note, 63 bytes | Currency rule, task, units and prices |
 
-- Declare each block once with an `id` and literal `text`. Use `needs` to point to earlier blocks. Shared dependencies appear only once.
-- Put every instruction that must survive in `required`. The build fails if these blocks and their dependencies exceed the budget.
-- List `optional` IDs in priority order. The builder tries each whole group with its dependencies. If one is too large, the next one still gets a chance. The result follows the original block order, with a blank line between blocks.
-- The JSON report compares the selection with all declared blocks. Use `--text` for the exact prompt bytes. Use `-` as the input path for JSON on standard input.
+Use `--text` to get only the prompt, ready for the next step in your workflow.
 
-The default budget counts UTF-8 bytes. Byte savings and model token savings can differ. To use a local tokenizer, pass a callable that counts the entire string, including separators.
+```sh
+python -m prompt_lean build examples/prompt.json --text
+```
+
+```text
+Do not infer missing quantities. Preserve the original currency.
+
+Return the total including fees and list any missing fields.
+
+Values are in cents.
+
+Price 400. Fee 15.
+```
+
+For another example, run `python -m prompt_lean demo`. Install the `prompt-lean` command with `python -m pip install .` in a virtual environment.
+
+## Build a prompt
+
+Start with [the example plan](examples/prompt.json). Use a file path or pass `-` to read UTF-8 JSON from standard input.
+
+| Field | How selection works |
+| --- | --- |
+| `blocks` | Give each section a unique `id` and literal `text`. Use `needs` to reference earlier sections. Shared dependencies appear once. |
+| `required` | Include every instruction that must survive. The build fails if the required blocks and their dependencies exceed the budget. |
+| `optional` | List IDs in priority order. If a block and its dependencies do not fit, the builder still tries the next block. |
+| `budget` | Set the maximum cost of the assembled text, including the blank lines between sections. |
+
+Selection is **greedy**. The final prompt follows the original block order. The JSON report lists included blocks and marks omitted ones as `budget` or `not requested`. It compares the selection with all declared blocks.
+
+**Make important rules explicit.** The builder trusts the plan, preserves the supplied text and never contacts a model. It cannot infer which constraints matter or whether the remaining text still answers the task.
+
+## Custom counters
+
+The default counter measures **UTF-8 bytes**. A model can split the same text into a different number of tokens. To enforce a token budget in Python, pass a local tokenizer’s count function. The callback receives the entire candidate, including separators.
+
+This working example uses a simple word counter.
 
 ```python
 import json
@@ -30,18 +63,23 @@ from pathlib import Path
 from prompt_lean import build
 
 spec = json.loads(Path("examples/prompt.json").read_text(encoding="utf-8"))
-# Word-count demonstration. Replace the counter with your tokenizer for token limits.
 spec["budget"] = 32
 result = build(spec, count=lambda text: len(text.split()))
 print(result["used"], result["included"])
 ```
 
-Reserve space separately for model-specific message framing, tool definitions and output. Selection is greedy. The package does not rewrite instructions, inspect their meaning or contact a model. Treat the plan as trusted input and keep required constraints explicit.
+Reserve space separately for message framing, tool definitions and output.
 
-## Check the answers too
+## Compare runs
 
-[The score fixture](examples/scores.json) contains invented cases. Supply one unique ID per test and two results, each with a positive input token count and a boolean pass. Use the same tokenizer, tasks, grading rules and model for both runs. A saved token count comes from the supplied observations.
+**Did a smaller prompt lose a correct answer?** Give `compare` one unique ID per case and paired `before` and `after` results. Each needs a positive input token count and a boolean pass value.
 
-The comparison accepts a lower total only when the new run has a passing case and no previously passing case fails. The report names both gained and lost cases. Verify coverage against your own test manifest. The tool cannot detect a case omitted from both runs.
+```sh
+python -m prompt_lean compare examples/scores.json
+```
 
-Exit codes are 0 for success, 1 for a rejected comparison and 2 for invalid input. Run `python -m unittest discover -s tests` for the offline tests.
+The [invented score fixture](examples/scores.json) goes from **320 to 202 input tokens** and from one passing case to two. The report names the gained case, `refund`. These counts come from the supplied records.
+
+A comparison passes only if total input tokens fall, at least one case passes afterward and **no previously passing case fails**. A new success cannot cancel a regression. Hold the model, tokenizer, tasks and grading rules constant. Verify coverage against your own test manifest because the comparison cannot detect a case missing from both runs.
+
+The CLI returns `0` for success, `1` for a rejected comparison and `2` for invalid input. Run `python -m unittest discover -s tests` for the offline tests.
