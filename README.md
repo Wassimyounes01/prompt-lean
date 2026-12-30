@@ -4,6 +4,18 @@
 
 [Quick start](#quick-start) · [Build a prompt](#build-a-prompt) · [Custom counters](#custom-counters) · [Compare runs](#compare-runs)
 
+## Can you shorten the prompt without losing a rule?
+
+An assistant reads prices stored as cents. Remove the sentence that explains the units and `400` could mean 400 dollars instead of 4. Mark the unit rule and price rows as required, then let an optional style note drop when space runs out. The sample fits in **168 bytes**.
+
+- **Fit a small input window** — Keep the task and required facts together. Read the omitted-section list before offering more space to optional examples.
+- **Check a cost-saving change** — Compare recorded token counts and test results case by case. A new success cannot hide a previously correct answer that now fails.
+
+> [!TIP]
+> Try `python -m prompt_lean build examples/prompt.json` with [the sample order](examples/prompt.json). Lower the budget and see which sections remain.
+
+The default budget is in bytes. Use a suitable token counter or recorded usage to estimate model costs.
+
 ## Quick start
 
 Use **Python 3.10+** from the checkout. The package runs offline with the standard library.
