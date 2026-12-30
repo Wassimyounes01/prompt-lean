@@ -16,6 +16,18 @@ An assistant reads prices stored as cents. Remove the sentence that explains the
 
 The default budget is in bytes. Use a suitable token counter or recorded usage to estimate model costs.
 
+## Keep the subtitle limit when trimming a translation request
+
+A chat rewrite might shorten a translation brief by dropping the line-length rule. The result reads well but overflows the video frame.
+
+**Worked example** — Use two required text blocks, `Translate to French.` and `Max 32 characters per line.` Give the prompt a 49-byte budget and make an example sentence optional. With a blank line between the required blocks they occupy exactly **49 bytes**. The optional example should drop. Lower the budget to 48 and the build should fail.
+
+**What you gain** — Check the omitted list and count the characters in an actual translated subtitle. This separates prompt selection from whether the model followed it.
+
+**When to keep it simple** — Keep a short fixed template when everything fits. UTF-8 bytes and model tokens are different measurements.
+
+[Compare related tools](../../../genesis-suite/blob/codex/initial-release/TOOLS.md) · [Test against your current workflow](../../../genesis-suite/blob/codex/initial-release/WORKFLOWS.md)
+
 ## Quick start
 
 Use **Python 3.10+** from the checkout. The package runs offline with the standard library.
